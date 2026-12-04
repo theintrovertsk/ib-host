@@ -1,0 +1,745 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>IB X Host</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#080a0f;--surface:#0f1117;--surface2:#151821;--surface3:#1c2030;
+  --border:#222536;--border2:#2a2f45;
+  --text:#e2e8f0;--muted:#64748b;--muted2:#94a3b8;
+  --primary:#6366f1;--primary-dim:rgba(99,102,241,.15);
+  --success:#22c55e;--success-dim:rgba(34,197,94,.12);
+  --danger:#ef4444;--danger-dim:rgba(239,68,68,.12);
+  --warn:#f59e0b;--warn-dim:rgba(245,158,11,.12);
+  --cyan:#06b6d4;--cyan-dim:rgba(6,182,212,.12);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Inter',system-ui,sans-serif;background:var(--bg);color:var(--text);min-height:100vh;line-height:1.5}
+input,button,select,textarea{font-family:inherit}
+
+/* scrollbar */
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:99px}
+
+/* ── AUTH ── */
+#auth{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:1.5rem;
+  background:radial-gradient(ellipse 80% 60% at 50% 0%,rgba(99,102,241,.08) 0%,transparent 70%)}
+.auth-wrap{width:100%;max-width:420px}
+.auth-logo{text-align:center;margin-bottom:2rem}
+.auth-logo .logo-icon{width:52px;height:52px;background:var(--primary);border-radius:14px;
+  display:flex;align-items:center;justify-content:center;font-size:1.4rem;margin:0 auto 1rem}
+.auth-logo h1{font-size:1.6rem;font-weight:700;letter-spacing:-.02em}
+.auth-logo p{color:var(--muted2);font-size:.85rem;margin-top:.3rem}
+.auth-card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:2rem}
+.auth-tabs{display:flex;gap:3px;background:var(--surface2);padding:3px;border-radius:10px;margin-bottom:1.5rem}
+.auth-tab{flex:1;padding:.5rem;border:none;background:transparent;color:var(--muted2);
+  font-weight:500;font-size:.85rem;border-radius:8px;cursor:pointer;transition:all .15s}
+.auth-tab.active{background:var(--primary);color:#fff}
+.field{margin-bottom:1rem}
+.field label{display:block;font-size:.78rem;color:var(--muted2);margin-bottom:.4rem;font-weight:500}
+.field input{width:100%;padding:.7rem 1rem;background:var(--surface2);border:1px solid var(--border2);
+  border-radius:9px;color:var(--text);font-size:.9rem;outline:none;transition:border-color .15s}
+.field input:focus{border-color:var(--primary)}
+.alert{padding:.7rem 1rem;border-radius:9px;font-size:.82rem;margin-bottom:1rem;display:none}
+.alert-error{background:var(--danger-dim);border:1px solid rgba(239,68,68,.2);color:#fca5a5}
+.alert-info{background:var(--primary-dim);border:1px solid rgba(99,102,241,.25);color:#a5b4fc}
+
+/* ── BUTTONS ── */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:.4rem;
+  padding:.6rem 1.2rem;border:none;border-radius:9px;font-weight:600;font-size:.83rem;cursor:pointer;transition:all .15s;white-space:nowrap}
+.btn:hover{filter:brightness(1.1)}
+.btn:active{transform:scale(.97)}
+.btn-primary{background:var(--primary);color:#fff}
+.btn-full{width:100%}
+.btn-success{background:var(--success-dim);color:var(--success);border:1px solid rgba(34,197,94,.25)}
+.btn-danger {background:var(--danger-dim);color:var(--danger);border:1px solid rgba(239,68,68,.2)}
+.btn-ghost  {background:transparent;color:var(--muted2);border:1px solid var(--border2)}
+.btn-warn   {background:var(--warn-dim);color:var(--warn);border:1px solid rgba(245,158,11,.25)}
+.btn-cyan   {background:var(--cyan-dim);color:var(--cyan);border:1px solid rgba(6,182,212,.25)}
+.btn-sm{padding:.35rem .75rem;font-size:.76rem;border-radius:7px}
+.btn-xs{padding:.25rem .6rem;font-size:.72rem;border-radius:6px}
+.btn-icon{width:32px;height:32px;padding:0;border-radius:8px}
+
+/* ── APP SHELL ── */
+#app{display:none;min-height:100vh}
+.shell{display:flex;min-height:100vh}
+
+/* sidebar */
+.sidebar{width:220px;min-width:220px;background:var(--surface);border-right:1px solid var(--border);
+  display:flex;flex-direction:column;position:fixed;top:0;left:0;bottom:0;z-index:50}
+.sidebar-logo{padding:1.2rem 1.3rem;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:.7rem}
+.sidebar-logo .logo-icon{width:34px;height:34px;background:var(--primary);border-radius:9px;
+  display:flex;align-items:center;justify-content:center;font-size:.95rem;flex-shrink:0}
+.sidebar-logo span{font-weight:700;font-size:1rem;letter-spacing:-.01em}
+.sidebar-nav{padding:.8rem .7rem;flex:1;overflow-y:auto}
+.nav-label{font-size:.65rem;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;
+  padding:.5rem .6rem .3rem}
+.nav-item{display:flex;align-items:center;gap:.7rem;padding:.6rem .8rem;border-radius:9px;
+  cursor:pointer;color:var(--muted2);font-size:.85rem;font-weight:500;transition:all .15s;margin-bottom:2px}
+.nav-item:hover{background:var(--surface2);color:var(--text)}
+.nav-item.active{background:var(--primary-dim);color:var(--primary)}
+.nav-item .nav-icon{font-size:1rem;width:20px;text-align:center}
+.sidebar-user{padding:.9rem 1rem;border-top:1px solid var(--border)}
+.user-info{display:flex;align-items:center;gap:.7rem;margin-bottom:.7rem}
+.user-avatar{width:32px;height:32px;border-radius:8px;background:var(--primary);display:flex;
+  align-items:center;justify-content:center;font-weight:700;font-size:.85rem;color:#fff;flex-shrink:0}
+.user-name{font-size:.83rem;font-weight:600;color:var(--text)}
+.user-role{font-size:.7rem;color:var(--muted2);margin-top:.05rem}
+.role-badge{display:inline-block;padding:.1rem .45rem;border-radius:999px;font-size:.65rem;font-weight:700;text-transform:uppercase;letter-spacing:.04em}
+.role-owner{background:rgba(245,158,11,.15);color:var(--warn)}
+.role-admin{background:var(--primary-dim);color:var(--primary)}
+.role-user{background:var(--surface3);color:var(--muted2)}
+
+/* main content */
+.main{margin-left:220px;flex:1;display:flex;flex-direction:column;min-height:100vh}
+.topbar{background:var(--surface);border-bottom:1px solid var(--border);padding:.85rem 1.8rem;
+  display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:40}
+.topbar-title{font-size:1rem;font-weight:600}
+.topbar-sub{font-size:.78rem;color:var(--muted2);margin-top:.05rem}
+.page-content{padding:1.8rem;flex:1}
+
+/* ── CARDS & TABLES ── */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:14px;overflow:hidden}
+.card-header{padding:1.1rem 1.4rem;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap}
+.card-title{font-size:.85rem;font-weight:600;color:var(--muted2);text-transform:uppercase;letter-spacing:.04em}
+.card-body{padding:1.3rem}
+
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:.82rem}
+th{text-align:left;padding:.7rem 1rem;color:var(--muted);font-size:.7rem;font-weight:600;text-transform:uppercase;letter-spacing:.05em;border-bottom:1px solid var(--border);white-space:nowrap}
+td{padding:.75rem 1rem;border-bottom:1px solid var(--border);color:var(--text);vertical-align:middle}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:var(--surface2)}
+
+/* stat cards */
+.stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:1rem;margin-bottom:1.5rem}
+.stat-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:1.1rem 1.3rem}
+.stat-label{font-size:.72rem;color:var(--muted2);font-weight:500;text-transform:uppercase;letter-spacing:.04em;margin-bottom:.5rem}
+.stat-value{font-size:1.6rem;font-weight:700;line-height:1}
+.stat-sub{font-size:.72rem;color:var(--muted);margin-top:.35rem}
+
+/* status badges */
+.badge{display:inline-flex;align-items:center;gap:.3rem;padding:.2rem .6rem;border-radius:999px;font-size:.7rem;font-weight:600;white-space:nowrap}
+.badge-running{background:var(--success-dim);color:var(--success)}
+.badge-stopped{background:var(--danger-dim);color:var(--danger)}
+.badge-starting{background:var(--warn-dim);color:var(--warn)}
+.badge-dot{width:5px;height:5px;border-radius:50%;background:currentColor}
+.badge-approved{background:var(--success-dim);color:var(--success)}
+.badge-pending{background:var(--warn-dim);color:var(--warn)}
+
+/* ── BOT PAGE ── */
+.add-bot-form{display:grid;grid-template-columns:1fr 1.6fr auto;gap:.8rem;align-items:end}
+.bot-grid{display:flex;flex-direction:column;gap:.9rem;margin-top:1.3rem}
+.bot-card{background:var(--surface2);border:1px solid var(--border);border-radius:12px;overflow:hidden}
+.bot-top{display:flex;align-items:center;justify-content:space-between;padding:1rem 1.2rem;gap:1rem;flex-wrap:wrap}
+.bot-left{display:flex;align-items:center;gap:.9rem}
+.bot-icon{width:40px;height:40px;border-radius:10px;background:var(--primary-dim);
+  display:flex;align-items:center;justify-content:center;font-size:1.1rem;flex-shrink:0}
+.bot-name{font-weight:600;font-size:.93rem}
+.bot-meta{font-size:.7rem;color:var(--muted);font-family:ui-monospace,monospace;margin-top:.15rem}
+.bot-actions-row{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap;padding:.8rem 1.2rem;border-top:1px solid var(--border)}
+.upload-btn{display:inline-flex;align-items:center;gap:.35rem;padding:.35rem .75rem;
+  font-size:.76rem;font-weight:600;border-radius:7px;background:transparent;border:1px solid var(--border2);
+  cursor:pointer;color:var(--muted2);transition:all .15s}
+.upload-btn:hover{border-color:var(--primary);color:var(--primary)}
+.upload-btn input{display:none}
+
+/* files */
+.files-row{padding:.7rem 1.2rem;border-top:1px solid var(--border);display:flex;flex-wrap:wrap;gap:.35rem;align-items:center}
+.files-label{font-size:.68rem;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.04em;margin-right:.3rem}
+.file-chip{padding:.18rem .55rem;background:var(--bg);border:1px solid var(--border);
+  border-radius:6px;font-family:ui-monospace,monospace;font-size:.7rem;cursor:pointer;transition:all .15s;white-space:nowrap}
+.file-chip:hover{border-color:var(--primary);color:var(--primary)}
+.file-chip.entry{border-color:var(--success);color:var(--success)}
+
+/* logs */
+.logs-panel{border-top:1px solid var(--border)}
+.logs-bar{display:flex;align-items:center;justify-content:space-between;padding:.5rem 1.2rem;background:var(--surface)}
+.logs-bar span{font-size:.7rem;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+.logs-box{background:#060810;padding:.9rem 1.2rem;max-height:280px;overflow-y:auto;
+  font-family:ui-monospace,monospace;font-size:.73rem;line-height:1.65;color:#86efac;white-space:pre-wrap}
+.logs-box .err{color:#fca5a5}
+.logs-box .sys{color:#93c5fd}
+
+/* ── MODAL ── */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:200;display:none;
+  align-items:center;justify-content:center;padding:1rem;backdrop-filter:blur(4px)}
+.modal-overlay.show{display:flex}
+.modal{background:var(--surface);border:1px solid var(--border2);border-radius:16px;
+  width:100%;max-width:440px;overflow:hidden}
+.modal-header{padding:1.2rem 1.4rem;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+.modal-title{font-weight:600;font-size:.95rem}
+.modal-body{padding:1.4rem}
+.modal-footer{padding:1rem 1.4rem;border-top:1px solid var(--border);display:flex;justify-content:flex-end;gap:.6rem}
+
+/* empty */
+.empty-state{text-align:center;padding:3rem 1rem;color:var(--muted)}
+.empty-state .empty-icon{font-size:2.5rem;margin-bottom:.7rem}
+.empty-state p{font-size:.87rem}
+
+/* toast */
+#toast{position:fixed;bottom:1.5rem;right:1.5rem;z-index:999;display:flex;flex-direction:column;gap:.5rem}
+.toast-item{padding:.7rem 1.1rem;border-radius:10px;font-size:.82rem;font-weight:500;
+  animation:slideIn .2s ease;max-width:280px;border:1px solid transparent}
+.toast-success{background:var(--success-dim);color:var(--success);border-color:rgba(34,197,94,.2)}
+.toast-error{background:var(--danger-dim);color:var(--danger);border-color:rgba(239,68,68,.2)}
+.toast-info{background:var(--primary-dim);color:#a5b4fc;border-color:rgba(99,102,241,.2)}
+@keyframes slideIn{from{opacity:0;transform:translateX(1rem)}to{opacity:1;transform:none}}
+
+/* pages */
+.page{display:none}.page.active{display:block}
+
+/* admin table actions */
+.td-actions{display:flex;gap:.4rem;align-items:center;flex-wrap:wrap}
+
+/* ── responsive ── */
+@media(max-width:700px){
+  .sidebar{transform:translateX(-100%);transition:transform .2s}
+  .sidebar.open{transform:none}
+  .main{margin-left:0}
+  .add-bot-form{grid-template-columns:1fr}
+  .stats-grid{grid-template-columns:1fr 1fr}
+}
+</style>
+</head>
+<body>
+
+<!-- AUTH -->
+<div id="auth">
+  <div class="auth-wrap">
+    <div class="auth-logo">
+      <div class="logo-icon">🤖</div>
+      <h1>IB X Host</h1>
+      <p>Telegram Bot Hosting Platform</p>
+    </div>
+    <div class="auth-card">
+      <div class="auth-tabs">
+        <button class="auth-tab active" onclick="switchAuthTab('login')">Sign In</button>
+        <button class="auth-tab" onclick="switchAuthTab('register')">Register</button>
+      </div>
+      <div id="auth-alert" class="alert alert-error"></div>
+      <div id="auth-info" class="alert alert-info"></div>
+
+      <div id="login-form">
+        <div class="field"><label>Username</label><input id="l-user" type="text" placeholder="Enter username"></div>
+        <div class="field"><label>Password</label><input id="l-pass" type="password" placeholder="Enter password"></div>
+        <button class="btn btn-primary btn-full" onclick="doLogin()">Sign In</button>
+      </div>
+
+      <div id="reg-form" style="display:none">
+        <div class="field"><label>Username</label><input id="r-user" type="text" placeholder="Choose username (min 3)"></div>
+        <div class="field"><label>Password</label><input id="r-pass" type="password" placeholder="Choose password (min 5)"></div>
+        <button class="btn btn-primary btn-full" onclick="doRegister()">Create Account</button>
+        <p style="font-size:.75rem;color:var(--muted);text-align:center;margin-top:.9rem">Account requires owner approval before access.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app">
+  <div class="shell">
+    <!-- sidebar -->
+    <aside class="sidebar">
+      <div class="sidebar-logo">
+        <div class="logo-icon">🤖</div>
+        <span>IB X Host</span>
+      </div>
+      <nav class="sidebar-nav">
+        <div class="nav-label">Main</div>
+        <div class="nav-item active" onclick="goPage('bots')">
+          <span class="nav-icon">🚀</span> My Bots
+        </div>
+        <div class="nav-label admin-only" style="display:none">Admin</div>
+        <div class="nav-item admin-only" style="display:none" onclick="goPage('admin-users')">
+          <span class="nav-icon">👥</span> Users
+        </div>
+        <div class="nav-item admin-only" style="display:none" onclick="goPage('admin-bots')">
+          <span class="nav-icon">🤖</span> All Bots
+        </div>
+      </nav>
+      <div class="sidebar-user">
+        <div class="user-info">
+          <div class="user-avatar" id="s-avatar">?</div>
+          <div>
+            <div class="user-name" id="s-name">—</div>
+            <div class="user-role" id="s-role">—</div>
+          </div>
+        </div>
+        <button class="btn btn-ghost btn-sm btn-full" onclick="logout()" style="justify-content:center">Sign Out</button>
+      </div>
+    </aside>
+
+    <!-- main -->
+    <div class="main">
+      <div class="topbar">
+        <div>
+          <div class="topbar-title" id="page-title">My Bots</div>
+          <div class="topbar-sub" id="page-sub"></div>
+        </div>
+        <div style="display:flex;gap:.6rem;align-items:center">
+          <span id="topbar-badge" class="role-badge" style="display:none"></span>
+        </div>
+      </div>
+
+      <div class="page-content">
+
+        <!-- BOTS PAGE -->
+        <div class="page active" id="page-bots">
+          <div class="card" style="margin-bottom:1.3rem">
+            <div class="card-header">
+              <span class="card-title">Add New Bot</span>
+            </div>
+            <div class="card-body">
+              <div class="add-bot-form">
+                <div class="field" style="margin:0"><label>Bot Name</label><input id="b-name" type="text" placeholder="My Telegram Bot"></div>
+                <div class="field" style="margin:0"><label>Bot Token</label><input id="b-token" type="text" placeholder="1234567890:ABC..."></div>
+                <button class="btn btn-primary" onclick="addBot()" style="align-self:flex-end">Create</button>
+              </div>
+              <p id="limit-info" style="font-size:.75rem;color:var(--muted);margin-top:.8rem"></p>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <span class="card-title">Your Bots</span>
+              <button class="btn btn-ghost btn-sm" onclick="loadMyBots()">↻ Refresh</button>
+            </div>
+            <div id="bot-list" class="card-body">
+              <div class="empty-state"><div class="empty-icon">🤖</div><p>No bots yet. Create one above.</p></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ADMIN USERS PAGE -->
+        <div class="page" id="page-admin-users">
+          <div class="stats-grid" id="admin-stats"></div>
+          <div class="card">
+            <div class="card-header">
+              <span class="card-title">All Users</span>
+              <button class="btn btn-ghost btn-sm" onclick="loadAdminUsers()">↻ Refresh</button>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr>
+                  <th>Username</th><th>Role</th><th>Status</th><th>Bots</th><th>Limit</th><th>Joined</th><th>Actions</th>
+                </tr></thead>
+                <tbody id="users-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- ADMIN BOTS PAGE -->
+        <div class="page" id="page-admin-bots">
+          <div class="card">
+            <div class="card-header">
+              <span class="card-title">All Bots</span>
+              <button class="btn btn-ghost btn-sm" onclick="loadAdminBots()">↻ Refresh</button>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr>
+                  <th>Bot</th><th>Owner</th><th>Status</th><th>Entry</th><th>Files</th><th>Actions</th>
+                </tr></thead>
+                <tbody id="admin-bots-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- LOGS MODAL -->
+<div class="modal-overlay" id="logs-modal">
+  <div class="modal" style="max-width:650px">
+    <div class="modal-header">
+      <span class="modal-title" id="logs-modal-title">Logs</span>
+      <button class="btn btn-ghost btn-sm" onclick="closeLogs()">✕</button>
+    </div>
+    <div class="logs-box" id="modal-logs" style="max-height:420px;border-radius:0">No logs yet.</div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost btn-sm" onclick="clearModalLogs()">Clear</button>
+      <button class="btn btn-ghost btn-sm" onclick="closeLogs()">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div id="toast"></div>
+
+<script>
+let TOKEN = localStorage.getItem('ibx_token') || '';
+let ME = null;
+let currentLogsId = null;
+let logsTimer = null;
+
+// ── Boot ───────────────────────────────────────────────────────────────────
+if (TOKEN) {
+  fetch('/api/me',{headers:{Authorization:'Bearer '+TOKEN}})
+    .then(r => r.status===401 ? Promise.reject('invalid') : r.json())
+    .then(u => { ME = u; showApp(); })
+    .catch(e => { if(e==='invalid'){localStorage.removeItem('ibx_token');TOKEN='';} });
+}
+
+// ── Auth ───────────────────────────────────────────────────────────────────
+function switchAuthTab(t) {
+  document.querySelectorAll('.auth-tab').forEach((el,i)=>el.classList.toggle('active',i===(t==='login'?0:1)));
+  document.getElementById('login-form').style.display = t==='login' ? '' : 'none';
+  document.getElementById('reg-form').style.display   = t==='register' ? '' : 'none';
+  document.getElementById('auth-alert').style.display = 'none';
+  document.getElementById('auth-info').style.display  = 'none';
+}
+
+function showAuthAlert(msg,type='error'){
+  const a = document.getElementById('auth-alert');
+  const b = document.getElementById('auth-info');
+  if(type==='info'){ b.textContent=msg; b.style.display=''; a.style.display='none'; }
+  else { a.textContent=msg; a.style.display=''; b.style.display='none'; }
+}
+
+async function doLogin(){
+  const username = document.getElementById('l-user').value.trim();
+  const password = document.getElementById('l-pass').value;
+  if(!username||!password) return showAuthAlert('Fill both fields');
+  try {
+    const r = await fetch('/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username,password})});
+    const d = await r.json();
+    if(!r.ok) return showAuthAlert(d.error||'Login failed');
+    TOKEN=d.token; ME=d.user; localStorage.setItem('ibx_token',TOKEN); showApp();
+  } catch { showAuthAlert('Network error'); }
+}
+
+async function doRegister(){
+  const username = document.getElementById('r-user').value.trim();
+  const password = document.getElementById('r-pass').value;
+  if(!username||!password) return showAuthAlert('Fill both fields');
+  try {
+    const r = await fetch('/api/register',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username,password})});
+    const d = await r.json();
+    if(!r.ok) return showAuthAlert(d.error||'Failed');
+    showAuthAlert('Account created! Waiting for owner approval.','info');
+    switchAuthTab('login');
+    document.getElementById('l-user').value = username;
+  } catch { showAuthAlert('Network error'); }
+}
+
+function logout(){
+  localStorage.removeItem('ibx_token'); TOKEN=''; ME=null;
+  document.getElementById('app').style.display='none';
+  document.getElementById('auth').style.display='flex';
+  document.getElementById('l-user').value='';
+  document.getElementById('l-pass').value='';
+}
+
+function showApp(){
+  document.getElementById('auth').style.display='none';
+  document.getElementById('app').style.display='block';
+  // sidebar user info
+  document.getElementById('s-name').textContent = ME.username;
+  const roleBadge = `<span class="role-badge role-${ME.role}">${ME.role}</span>`;
+  document.getElementById('s-role').innerHTML = roleBadge;
+  document.getElementById('s-avatar').textContent = ME.username[0].toUpperCase();
+  // admin nav
+  const isAdmin = ME.role === 'owner';  // admin panel only for owner
+  document.querySelectorAll('.admin-only').forEach(el=>el.style.display=isAdmin?'':'none');
+  // topbar badge
+  const tb = document.getElementById('topbar-badge');
+  tb.textContent = ME.role.toUpperCase(); tb.style.display='';
+  tb.className = `role-badge role-${ME.role}`;
+  // bot limit info
+  if(ME.bot_limit && !isAdmin) document.getElementById('limit-info').textContent = `You can host up to ${ME.bot_limit} bots.`;
+  loadMyBots();
+}
+
+// ── Page nav ───────────────────────────────────────────────────────────────
+function goPage(id){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById('page-'+id)?.classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(el=>el.classList.remove('active'));
+  event?.currentTarget?.classList.add('active');
+  const titles = {'bots':'My Bots','admin-users':'User Management','admin-bots':'All Bots'};
+  document.getElementById('page-title').textContent = titles[id]||id;
+  if(id==='admin-users') loadAdminUsers();
+  if(id==='admin-bots')  loadAdminBots();
+}
+
+// ── Toast ──────────────────────────────────────────────────────────────────
+function toast(msg,type='info'){
+  const t=document.getElementById('toast');
+  const el=document.createElement('div');
+  el.className=`toast-item toast-${type}`; el.textContent=msg; t.appendChild(el);
+  setTimeout(()=>el.remove(),3000);
+}
+
+function api(path,opts={}){
+  return fetch(path,{...opts,headers:{Authorization:'Bearer '+TOKEN,'Content-Type':'application/json',...opts.headers}})
+    .then(r=>r.json().then(d=>({ok:r.ok,status:r.status,data:d})));
+}
+
+// ── My Bots ────────────────────────────────────────────────────────────────
+async function loadMyBots(){
+  const r = await api('/api/bots');
+  const el = document.getElementById('bot-list');
+  if(!r.ok){ el.innerHTML='<div class="empty-state"><p>Failed to load</p></div>'; return; }
+  const bots = r.data;
+  if(!bots.length){ el.innerHTML='<div class="empty-state"><div class="empty-icon">🤖</div><p>No bots yet. Create one above.</p></div>'; return; }
+  el.innerHTML = bots.map(renderBotCard).join('');
+}
+
+function renderBotCard(b){
+  const isRunning = b.status==='running';
+  const files = b.files||[];
+  const chips = files.map(f=>`<span class="file-chip${f===b.entry?' entry':''}" onclick="setEntry('${b.id}','${esc(f)}')" title="Click to set as entry">${esc(f)}</span>`).join('');
+  return `
+<div class="bot-card" id="bc-${b.id}">
+  <div class="bot-top">
+    <div class="bot-left">
+      <div class="bot-icon">🤖</div>
+      <div>
+        <div class="bot-name">${esc(b.name)}</div>
+        <div class="bot-meta">${b.id} · entry: ${b.entry?esc(b.entry):'—'}</div>
+      </div>
+    </div>
+    <span class="badge badge-${b.status}"><span class="badge-dot"></span>${b.status}</span>
+  </div>
+  ${files.length?`<div class="files-row"><span class="files-label">Files</span>${chips}</div>`:''}
+  <div class="bot-actions-row">
+    <label class="upload-btn">📁 Upload .py/.zip<input type="file" accept=".py,.zip" onchange="uploadCode('${b.id}',this)"></label>
+    ${isRunning
+      ?`<button class="btn btn-danger btn-sm" onclick="stopBot('${b.id}')">⏹ Stop</button>`
+      :`<button class="btn btn-success btn-sm" onclick="startBot('${b.id}')">▶ Run</button>`}
+    <button class="btn btn-ghost btn-sm" onclick="openLogs('${b.id}','${esc(b.name)}')">📋 Logs</button>
+    <button class="btn btn-warn btn-sm ${b.auto_restart?'':'btn-ghost'}" onclick="toggleAR('${b.id}',${b.auto_restart})" title="Auto restart">↺ Auto${b.auto_restart?' ON':''}</button>
+    <button class="btn btn-danger btn-sm" onclick="deleteBot('${b.id}')">🗑</button>
+  </div>
+</div>`;
+}
+
+async function addBot(){
+  const name=document.getElementById('b-name').value.trim();
+  const token=document.getElementById('b-token').value.trim();
+  if(!token) return toast('Bot token required','error');
+  const r=await api('/api/bots',{method:'POST',body:JSON.stringify({name,token})});
+  if(!r.ok) return toast(r.data.error||'Failed','error');
+  document.getElementById('b-name').value=''; document.getElementById('b-token').value='';
+  toast('Bot created!','success'); loadMyBots();
+}
+
+async function uploadCode(id,input){
+  if(!input.files[0]) return;
+  const fd=new FormData(); fd.append('file',input.files[0]);
+  toast('Uploading...','info');
+  const r=await fetch(`/api/bots/${id}/upload`,{method:'POST',headers:{Authorization:'Bearer '+TOKEN},body:fd});
+  const d=await r.json();
+  if(!r.ok) return toast(d.error||'Upload failed','error');
+  toast(`Uploaded. Entry: ${d.entry}`,'success'); loadMyBots();
+}
+
+async function setEntry(id,entry){
+  const r=await api(`/api/bots/${id}/entry`,{method:'PUT',body:JSON.stringify({entry})});
+  if(!r.ok) return toast(r.data.error,'error');
+  toast('Entry updated','success'); loadMyBots();
+}
+
+async function startBot(id){
+  const r=await api(`/api/bots/${id}/start`,{method:'POST',body:'{}'});
+  if(!r.ok) return toast(r.data.error||'Failed','error');
+  toast('Bot starting...','success');
+  setTimeout(loadMyBots,800);
+  openLogs(id,'');
+}
+
+async function stopBot(id){
+  await api(`/api/bots/${id}/stop`,{method:'POST',body:'{}'});
+  toast('Stopped','info'); setTimeout(loadMyBots,400);
+}
+
+async function toggleAR(id,current){
+  await api(`/api/bots/${id}/auto-restart`,{method:'PUT',body:JSON.stringify({enabled:!current})});
+  loadMyBots();
+}
+
+async function deleteBot(id){
+  if(!confirm('Delete this bot and all its files?')) return;
+  await api(`/api/bots/${id}`,{method:'DELETE'});
+  toast('Deleted','info'); loadMyBots();
+}
+
+// ── Logs modal ─────────────────────────────────────────────────────────────
+function openLogs(id,name){
+  currentLogsId=id;
+  window._lastLogsHash='';
+  document.getElementById('logs-modal-title').textContent=`Logs — ${name||id}`;
+  document.getElementById('logs-modal').classList.add('show');
+  fetchLogs();
+  if(logsTimer) clearInterval(logsTimer);
+  // 5s poll (was 2.5s) — less lag with heavy bots
+  logsTimer=setInterval(fetchLogs,5000);
+}
+
+function closeLogs(){
+  document.getElementById('logs-modal').classList.remove('show');
+  if(logsTimer){clearInterval(logsTimer);logsTimer=null;}
+  currentLogsId=null;
+  window._lastLogsHash='';
+}
+
+async function fetchLogs(){
+  if(!currentLogsId) return;
+  const r=await api(`/api/bots/${currentLogsId}/logs?tail=120`);
+  const box=document.getElementById('modal-logs');
+  if(!r.ok||!r.data.logs?.length){ box.textContent='No logs yet.'; return; }
+  const lines=r.data.logs;
+  // skip DOM rebuild if nothing changed
+  const hash=lines.length+':'+lines[lines.length-1];
+  if(hash===window._lastLogsHash) return;
+  window._lastLogsHash=hash;
+  const atBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 40;
+  box.innerHTML=lines.map(l=>{
+    if(l.includes('ERR:')) return `<span class="err">${esc(l)}</span>`;
+    if(l.includes('→')||l.includes('Starting')||l.includes('pip')||l.includes('auto_install')||l.includes('Scanning'))
+      return `<span class="sys">${esc(l)}</span>`;
+    return esc(l);
+  }).join('\n');
+  if(atBottom) box.scrollTop=box.scrollHeight;
+}
+
+async function clearModalLogs(){
+  if(!currentLogsId) return;
+  await api(`/api/bots/${currentLogsId}/logs`,{method:'DELETE'});
+  document.getElementById('modal-logs').textContent='Cleared.';
+}
+
+// ── Admin: Users ───────────────────────────────────────────────────────────
+async function loadAdminUsers(){
+  const r=await api('/api/admin/users');
+  if(!r.ok) return;
+  const users=r.data;
+  // stats
+  const total=users.length, approved=users.filter(u=>u.approved).length, pending=users.filter(u=>!u.approved).length;
+  document.getElementById('admin-stats').innerHTML=`
+    <div class="stat-card"><div class="stat-label">Total Users</div><div class="stat-value">${total}</div></div>
+    <div class="stat-card"><div class="stat-label">Approved</div><div class="stat-value" style="color:var(--success)">${approved}</div></div>
+    <div class="stat-card"><div class="stat-label">Pending</div><div class="stat-value" style="color:var(--warn)">${pending}</div></div>
+    <div class="stat-card"><div class="stat-label">Total Bots</div><div class="stat-value">${users.reduce((a,u)=>a+u.bot_count,0)}</div></div>
+  `;
+  const isOwner = ME.role==='owner';
+  document.getElementById('users-tbody').innerHTML = users.map(u=>`
+<tr>
+  <td><strong>${esc(u.username)}</strong></td>
+  <td><span class="role-badge role-${u.role}">${u.role}</span></td>
+  <td><span class="badge ${u.approved?'badge-approved':'badge-pending'}">${u.approved?'Active':'Pending'}</span></td>
+  <td>${u.bot_count}</td>
+  <td>
+    <div style="display:flex;align-items:center;gap:.4rem">
+      <span>${u.bot_limit}</span>
+      <button class="btn btn-ghost btn-xs" onclick="changeBotLimit('${u.id}','${u.username}',${u.bot_limit})">Edit</button>
+    </div>
+  </td>
+  <td style="color:var(--muted);font-size:.75rem">${new Date(u.created_at).toLocaleDateString()}</td>
+  <td>
+    <div class="td-actions">
+      ${!u.approved
+        ?`<button class="btn btn-success btn-xs" onclick="approveUser('${u.id}',true)">✓ Approve</button>`
+        :`<button class="btn btn-warn btn-xs" onclick="approveUser('${u.id}',false)">Revoke</button>`}
+      ${isOwner && u.role!=='owner' ? `
+        ${u.role==='admin'
+          ?`<button class="btn btn-ghost btn-xs" onclick="changeRole('${u.id}','user')">Remove Admin</button>`
+          :`<button class="btn btn-cyan btn-xs" onclick="changeRole('${u.id}','admin')">Make Admin</button>`}
+        <button class="btn btn-danger btn-xs" onclick="deleteUser('${u.id}','${esc(u.username)}')">Delete</button>
+      `:''}
+    </div>
+  </td>
+</tr>`).join('');
+}
+
+async function approveUser(id,val){
+  const r=await api(`/api/admin/users/${id}/approve`,{method:'PUT',body:JSON.stringify({approved:val})});
+  if(!r.ok) return toast(r.data.error,'error');
+  toast(val?'User approved':'Access revoked', val?'success':'info');
+  loadAdminUsers();
+}
+
+async function changeRole(id,role){
+  const r=await api(`/api/admin/users/${id}/role`,{method:'PUT',body:JSON.stringify({role})});
+  if(!r.ok) return toast(r.data.error,'error');
+  toast(`Role changed to ${role}`,'success'); loadAdminUsers();
+}
+
+async function changeBotLimit(id,name,current){
+  const val=prompt(`Bot limit for ${name} (current: ${current}):`,current);
+  if(val===null) return;
+  const r=await api(`/api/admin/users/${id}/bot-limit`,{method:'PUT',body:JSON.stringify({limit:parseInt(val)})});
+  if(!r.ok) return toast(r.data.error,'error');
+  toast(`Limit updated to ${val}`,'success'); loadAdminUsers();
+}
+
+async function deleteUser(id,name){
+  if(!confirm(`Delete user "${name}" and ALL their bots?`)) return;
+  const r=await api(`/api/admin/users/${id}`,{method:'DELETE'});
+  if(!r.ok) return toast(r.data.error,'error');
+  toast('User deleted','info'); loadAdminUsers();
+}
+
+// ── Admin: All Bots ────────────────────────────────────────────────────────
+async function loadAdminBots(){
+  const r=await api('/api/admin/bots');
+  if(!r.ok) return;
+  const bots=r.data;
+  document.getElementById('admin-bots-tbody').innerHTML = bots.length ? bots.map(b=>`
+<tr>
+  <td><strong>${esc(b.name)}</strong><div style="font-size:.7rem;color:var(--muted);font-family:monospace">${b.id}</div></td>
+  <td style="color:var(--muted2)">${esc(b.username||'—')}</td>
+  <td><span class="badge badge-${b.status}"><span class="badge-dot"></span>${b.status}</span></td>
+  <td style="font-family:monospace;font-size:.75rem">${esc(b.entry||'—')}</td>
+  <td style="color:var(--muted)">${b.files?.length||0}</td>
+  <td>
+    <div class="td-actions">
+      ${b.status==='running'
+        ?`<button class="btn btn-danger btn-xs" onclick="adminStop('${b.id}')">Stop</button>`
+        :`<button class="btn btn-success btn-xs" onclick="adminStart('${b.id}')">Run</button>`}
+      <button class="btn btn-ghost btn-xs" onclick="openLogs('${b.id}','${esc(b.name)}')">Logs</button>
+      <button class="btn btn-danger btn-xs" onclick="adminDeleteBot('${b.id}')">Delete</button>
+    </div>
+  </td>
+</tr>`).join('')
+  : '<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:2rem">No bots</td></tr>';
+}
+
+async function adminStart(id){
+  const r=await api(`/api/bots/${id}/start`,{method:'POST',body:'{}'});
+  if(!r.ok) return toast(r.data.error,'error');
+  toast('Starting...','success'); setTimeout(loadAdminBots,800); openLogs(id,'');
+}
+async function adminStop(id){
+  await api(`/api/bots/${id}/stop`,{method:'POST',body:'{}'});
+  toast('Stopped','info'); setTimeout(loadAdminBots,400);
+}
+async function adminDeleteBot(id){
+  if(!confirm('Delete this bot?')) return;
+  await api(`/api/bots/${id}`,{method:'DELETE'});
+  toast('Deleted','info'); loadAdminBots();
+}
+
+// ── Helpers ────────────────────────────────────────────────────────────────
+function esc(s){ return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+document.getElementById('logs-modal').addEventListener('click',function(e){ if(e.target===this) closeLogs(); });
+document.addEventListener('keydown',e=>{
+  if(e.key==='Enter'){
+    if(document.getElementById('reg-form').style.display!=='none') doRegister();
+    else doLogin();
+  }
+  if(e.key==='Escape') closeLogs();
+});
+</script>
+</body>
+</html>
